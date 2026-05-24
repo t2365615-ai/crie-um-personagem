@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Personagens RPG</title>
+    <style>
+        :root {
+            --bg-dark: #0f0a1c;
+            --panel-bg: #1a1235;
+            --panel-border: #3d2b6b;
+            --primary: #8a4fff;
+            --primary-hover: #a37aff;
+            --accent: #ff4fa8;
+            --text-main: #f1ebff;
+            --text-muted: #a699c7;
+            --stat-bar-bg: #2d1f54;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--panel-bg);
+            border: 2px solid var(--panel-border);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #25164d 0%, #150b2e 100%);
+            padding: 25px;
+            text-align: center;
+            border-bottom: 2px solid var(--panel-border);
+        }
+
+        header h1 {
+            font-size: 24px;
+            color: var(--text-main);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(138, 79, 255, 0.5);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            padding: 25px;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .input-section, .output-section {
+            background: rgba(15, 10, 28, 0.4);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: #120b24;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 12px;
+            color: var(--text-main);
+            font-size: 15px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 8px rgba(138, 79, 255, 0.3);
+        }
+
+        .select-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        select {
+            background: #120b24;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 10px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, var(--primary) 0%, #6924ff 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: transform 0.1s, box-shadow 0.3s;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(138, 79, 255, 0.4);
+        }
+
+        .btn-generate:hover {
+            box-shadow: 0 6px 20px rgba(138, 79, 255, 0.6);
+        }
+
+        .btn-generate:active {
+            transform: scale(0.98);
+        }
+
+        .character-card {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .character-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .placeholder-text {
+            color: var(--text-muted);
+            text-align: center;
+            margin: auto;
+            font-style: italic;
+        }
+
+        .card-header {
+            border-bottom: 2px dashed var(--panel-border);
+            padding-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .char-name {
+            font-size: 22px;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        .char-title {
+            font-size: 13px;
+            color: var(--text-muted);
+            background: #241947;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--panel-border);
+        }
+
+        .avatar-container {
+            width: 100%;
+            height: 180px;
+            background: #110924;
+            border-radius: 10px;
+            border: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .avatar-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .stats-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .stat-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .stat-bar {
+            width: 100%;
+            height: 10px;
+            background: var(--stat-bar-bg);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+
+        .biography {
+            font-size: 14px;
+            line-height: 1.5;
+            background: #150d29;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+            color: #d1c7f0;
+        }
+
+        .items-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .item-tag {
+            background: #2b1c52;
+            border: 1px solid #4a328c;
+            color: #d8cfff;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .loader {
+            display: none;
+            border: 4px solid var(--panel-border);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>Alquimia de Personagens</h1>
+            <p>Insira a descrição ou a personalidade e veja a mágica acontecer</p>
+        </header>
+
+        <div class="main-content">
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="desc-input">Como é o seu personagem?</label>
+                    <textarea id="desc-input" placeholder="Ex: Um guerreiro das sombras que usa uma capa rasgada, prefere agir à noite..."></textarea>
+                </div>
+
+                <div class="select-row">
+                    <div class="input-group">
+                        <label for="archetype-select">Arquétipo</label>
+                        <select id="archetype-select">
+                            <option value="aleatorio">Aleatório</option>
+                            <option value="guerreiro">Guerreiro</option>
+                            <option value="mago">Mago / Conjurador</option>
+                            <option value="ladino">Ladino / Assassino</option>
+                            <option value="suporte">Suporte / Curandeiro</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="alignment-select">Alinhamento</label>
+                        <select id="alignment-select">
+                            <option value="aleatorio">Aleatório</option>
+                            <option value="herói">Herói Bondoso</option>
+                            <option value="anti-herói">Anti-Herói</option>
+                            <option value="vilão">Vilão Sombrio</option>
+                            <option value="neutro">Neutro Misterioso</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn-generate" onclick="generateCharacter()">Forjar Personagem</button>
+            </div>
+
+            <div class="output-section">
+                <div id="placeholder" class="placeholder-text">
+                    Descreva o personagem à esquerda e clique em "Forjar" para dar vida à sua ficha.
+                </div>
+                
+                <div id="loader" class="loader"></div>
+
+                <div id="char-card" class="character-card">
+                    <div class="card-header">
+                        <span id="char-name" class="char-name">Nome do Herói</span>
+                        <span id="char-title" class="char-title">Classe</span>
+                    </div>
+
+                    <div class="avatar-container" id="avatar-box"></div>
+
+                    <div class="stats-container">
+                        <div class="stat-row">
+                            <div class="stat-labels"><span>Poder de Ataque</span><span id="val-atk">0</span></div>
+                            <div class="stat-bar"><div id="bar-atk" class="stat-fill"></div></div>
+                        </div>
+                        <div class="stat-row">
+                            <div class="stat-labels"><span>Defesa & Resistência</span><span id="val-def">0</span></div>
+                            <div class="stat-bar"><div id="bar-def" class="stat-fill"></div></div>
+                        </div>
+                        <div class="stat-row">
+                            <div class="stat-labels"><span>Agilidade & Destreza</span><span id="val-agi">0</span></div>
+                            <div class="stat-bar"><div id="bar-agi" class="stat-fill"></div></div>
+                        </div>
+                        <div class="stat-row">
+                            <div class="stat-labels"><span>Inteligência & Mistério</span><span id="val-int">0</span></div>
+                            <div class="stat-bar"><div id="bar-int" class="stat-fill"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="biography" id="char-bio">
+                        A história e traços marcantes aparecerão aqui.
+                    </div>
+
+                    <div class="items-container" id="char-items"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const FIRST_NAMES = ["Kaelen", "Vespera", "Thorne", "Lysandra", "Garrick", "Zephyr", "Morana", "Dante", "Bryn", "Sariel", "Orion", "Freya", "Malakor", "Elora"];
+        const LAST_NAMES = ["Serraluz", "Sombraforte", "Névoa", "Grimm", "Valerius", "Coraçãoferro", "Runa", "Veloz", "Vortex", "Ashford", "Drakon"];
+        
+        const WARRIOR_TITLES = ["O Destruidor de Muralhas", "Guardião de Elite", "Espada de Sangue", "Veterano das Fronteiras"];
+        const MAGE_TITLES = ["Arquimago do Caos", "Invocador Celestial", "Mestre das Runas Escuras", "O Tecelão do Tempo"];
+        const ROGUE_TITLES = ["Sombra Cortante", "Fantasma das Ruas", "Ladrão de Almas", "O Agente Invisível"];
+        const SUPPORT_TITLES = ["Farol da Esperança", "Curandeiro Alquimista", "Guardião da Luz", "Xamã Espiritual"];
+
+        const WEAPONS_POOL = {
+            guerreiro: ["Montante Forjada em Sangue", "Escudo de Adamantio", "Machado de Guerra Rúnico", "Manoplas de Ferro"],
+            mago: ["Cajado de Cristal de Obsidiana", "Grimório Proibido", "Anel de Fogo Estelar", "Amuleto do Vazio"],
+            ladino: ["Adagas Gêmeas Envenenadas", "Besta de Pulso Silenciosa", "Corda de Seda Sombria", "Capa de Camuflagem"],
+            suporte: ["Frasco de Elixir Infinito", "Pingente Vital", "Tomo de Bênçãos Velhas", "Incensário de Cura"]
+        };
+
+        const UTILITIES_POOL = ["Poção de Cura Maior", "Capa com Capuz Roxo", "Bolsa de Moedas Antigas", "Ração de Viagem Elfica", "Pedra de Luz Sombria", "Gazuas Mecânicas"];
+        const AVATAR_COLORS = {
+            bg: ["#211545", "#2a154d", "#1a0f33", "#32124d"],
+            skin: ["#d9cbff", "#bfa8ff", "#a585ff", "#e6deff"],
+            feature: ["#8a4fff", "#ff4fa8", "#00ffff", "#b5179e", "#7209b7"]
+        };
+
+        function generateCharacter() {
+            const description = document.getElementById("desc-input").value.trim();
+            const placeholder = document.getElementById("placeholder");
+            const loader = document.getElementById("loader");
+            const card = document.getElementById("char-card");
+
+            if (!description) {
+                alert("Por favor, descreva o jeito ou estilo do seu personagem primeiro!");
+                return;
+            }
+
+            placeholder.style.display = "none";
+            card.classList.remove("visible");
+            loader.style.display = "block";
+
+            setTimeout(() => {
+                loader.style.display = "none";
+                let chosenArchetype = document.getElementById("archetype-select").value;
+                if (chosenArchetype === "aleatorio") {
+                    const textLower = description.toLowerCase();
+                    if (textLower.includes("espada") || textLower.includes("guerreiro")) chosenArchetype = "guerreiro";
+                    else if (textLower.includes("magia") || textLower.includes("mago")) chosenArchetype = "mago";
+                    else if (textLower.includes("sombra") || textLower.includes("assassino")) chosenArchetype = "ladino";
+                    else if (textLower.includes("cura") || textLower.includes("suporte")) chosenArchetype = "suporte";
+                    else { const archs = ["guerreiro", "mago", "ladino", "suporte"]; chosenArchetype = archs[Math.floor(Math.random() * archs.length)]; }
+                }
+
+                let chosenAlignment = document.getElementById("alignment-select").value;
+                if (chosenAlignment === "aleatorio") {
+                    const alignOptions = ["Herói Bondoso", "Anti-Herói", "Vilão Sombrio", "Neutro Misterioso"];
+                    chosenAlignment = alignOptions[Math.floor(Math.random() * alignOptions.length)];
+                }
+
+                const name = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)] + " " + LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
+                let title = "";
+                if (chosenArchetype === "guerreiro") title = WARRIOR_TITLES[Math.floor(Math.random() * WARRIOR_TITLES.length)];
+                if (chosenArchetype === "mago") title = MAGE_TITLES[Math.floor(Math.random() * MAGE_TITLES.length)];
+                if (chosenArchetype === "ladino") title = ROGUE_TITLES[Math.floor(Math.random() * ROGUE_TITLES.length)];
+                if (chosenArchetype === "suporte") title = SUPPORT_TITLES[Math.floor(Math.random() * SUPPORT_TITLES.length)];
+
+                let atk = 10, def = 10, agi = 10, int = 10;
+                if (chosenArchetype === "guerreiro") { atk = 85; def = 75; agi = 45; int = 30; }
+                if (chosenArchetype === "mago") { atk = 40; def = 35; agi = 50; int = 95; }
+                if (chosenArchetype === "ladino") { atk = 70; def = 40; agi = 90; int = 50; }
+                if (chosenArchetype === "suporte") { atk = 35; def = 65; agi = 55; int = 80; }
+
+                atk = Math.min(100, Math.max(15, atk + Math.floor(Math.random() * 21) - 10));
+                def = Math.min(100, Math.max(15, def + Math.floor(Math.random() * 21) - 10));
+                agi = Math.min(100, Math.max(15, agi + Math.floor(Math.random() * 21) - 10));
+                int = Math.min(100, Math.max(15, int + Math.floor(Math.random() * 21) - 10));
+
+                document.getElementById("char-name").innerText = name;
+                document.getElementById("char-title").innerText = `${chosenArchetype.toUpperCase()} | ${chosenAlignment}`;
+                document.getElementById("char-bio").innerText = `"${description}" — Conhecido como ${title}, este indivíduo age sob um alinhamento ${chosenAlignment}.`;
+
+                const itemsContainer = document.getElementById("char-items");
+                itemsContainer.innerHTML = "";
+                const weapons = WEAPONS_POOL[chosenArchetype];
+                const selectedWeapon = weapons[Math.floor(Math.random() * weapons.length)];
+                const selectedUtil1 = UTILITIES_POOL[Math.floor(Math.random() * UTILITIES_POOL.length)];
+                const selectedUtil2 = UTILITIES_POOL[Math.floor(Math.random() * UTILITIES_POOL.length)];
+
+                [selectedWeapon, selectedUtil1, selectedUtil2].forEach(itemName => {
+                    const tag = document.createElement("span");
+                    tag.className = "item-tag";
+                    tag.innerText = itemName;
+                    itemsContainer.appendChild(tag);
+                });
+
+                document.getElementById("val-atk").innerText = atk;
+                document.getElementById("val-def").innerText = def;
+                document.getElementById("val-agi").innerText = agi;
+                document.getElementById("val-int").innerText = int;
+                document.getElementById("bar-atk").style.width = atk + "%";
+                document.getElementById("bar-def").style.width = def + "%";
+                document.getElementById("bar-agi").style.width = agi + "%";
+                document.getElementById("bar-int").style.width = int + "%";
+
+                generateDynamicAvatar(chosenArchetype);
+                card.classList.add("visible");
+            }, 1200);
+        }
+
+        function generateDynamicAvatar(archetype) {
+            const avatarBox = document.getElementById("avatar-box");
+            const rBg = AVATAR_COLORS.bg[Math.floor(Math.random() * AVATAR_COLORS.bg.length)];
+            const rSkin = AVATAR_COLORS.skin[Math.floor(Math.random() * AVATAR_COLORS.skin.length)];
+            const rFeature = AVATAR_COLORS.feature[Math.floor(Math.random() * AVATAR_COLORS.feature.length)];
+            const rFeature2 = AVATAR_COLORS.feature[Math.floor(Math.random() * AVATAR_COLORS.feature.length)];
+
+            let accessorySVG = "";
+            if (archetype === "mago") accessorySVG = `<circle cx="100" cy="55" r="8" fill="${rFeature2}" opacity="0.8"/>`;
+            else if (archetype === "guerreiro") accessorySVG = `<path d="M 85 65 L 95 85" stroke="${rFeature2}" stroke-width="3"/>`;
+            else if (archetype === "ladino") accessorySVG = `<path d="M 70 95 Q 100 115 130 95 L 125 125 Z" fill="#0f0a1c"/>`;
+            else if (archetype === "suporte") accessorySVG = `<path d="M 75 85 Q 85 90 90 85" stroke="#00ffff" stroke-width="2" fill="none"/>`;
+
+            avatarBox.innerHTML = `
+                <svg class="avatar-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100%" height="100%" fill="${rBg}"/>
+                    <path d="M 50 160 Q 100 10 150 160 Z" fill="#2d1f54"/>
+                    <rect x="85" y="120" width="30" height="30" fill="${rSkin}" rx="5"/>
+                    <circle cx="100" cy="90" r="38" fill="${rSkin}"/>
+                    <ellipse cx="85" cy="85" rx="7" ry="4" fill="#120b24"/><ellipse cx="115" cy="85" rx="7" ry="4" fill="#120b24"/>
+                    <circle cx="85" cy="85" r="3" fill="${rFeature}"/><circle cx="115" cy="85" r="3" fill="${rFeature}"/>
+                    ${accessorySVG}
+                </svg>`;
+        }
+    </script>
+</body>
+</html>
